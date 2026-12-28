@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-export const UPLOADS_ROOT = path.resolve(__dirname, '../../uploads');
+export const UPLOADS_ROOT = process.env.VERCEL ? '/tmp/uploads' : path.resolve(__dirname, '../../uploads');
 
 const ALLOWED_MIME_TYPES = {
   'image/jpeg': 'jpg',
