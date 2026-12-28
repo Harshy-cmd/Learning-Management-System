@@ -20,7 +20,7 @@ router.get('/', (req, res) => {
   res.json({ user: sanitizeUser(req.user) });
 });
 
-router.put('/', (req, res) => {
+router.put('/', async (req, res) => {
   const validation = validateProfileUpdateInput(req.body || {});
   if (!validation.valid) {
     return res.status(400).json({ message: validation.message, errors: validation.errors });
@@ -48,13 +48,13 @@ router.put('/password', async (req, res) => {
   }
 });
 
-router.post('/avatar', (req, res) => {
+router.post('/avatar', async (req, res) => {
   const { imageData, imageUrl } = req.body || {};
 
   try {
     let resolvedUrl = '';
     if (imageData) {
-      resolvedUrl = saveBase64Image(imageData, 'avatars', req.user.id);
+      resolvedUrl = await saveBase64Image(imageData, 'avatars', req.user.id);
     } else if (imageUrl && typeof imageUrl === 'string' && imageUrl.trim()) {
       resolvedUrl = imageUrl.trim();
     } else {

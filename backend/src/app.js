@@ -1,3 +1,5 @@
+import { persistent, loadState } from './data/storage.js';
+import { serveImage } from './utils/upload.js';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -37,7 +39,7 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan('dev'));
-app.use('/uploads', express.static(UPLOADS_ROOT));
+app.use('/uploads', persistent ? serveImage : express.static(UPLOADS_ROOT));
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -54,11 +56,13 @@ export const registerAppRoutes = () => {
   if (routesRegistered) return app;
   routesRegistered = true;
 
-  initializeStore();
+  const seed = initializeStore();
 
   app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', service: 'LearnSphere API', mode: 'demo' });
+    res.json({ status: 'ok', service: 'LearnSphere API', mode: persistent ? 'persistent' : 'demo' });
   });
+
+  if (persistent) app.use('/api', loadState(seed));
 
   // Modular feature routes
   app.use('/api/auth', authRoutes);

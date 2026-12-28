@@ -5,9 +5,13 @@ import api from '../../services/api';
 function LearningPage() {
   const { courseId } = useParams();
   const [course, setCourse] = useState(null);
+  const [completed, setCompleted] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    api.get('/auth/me')
+      .then(({ data }) => setCompleted(ids => [...new Set([...ids, ...(data.user.completedLessons || [])])]))
+      .catch(() => console.warn('Could not load saved lessons'));
     api
       .get(`/public/courses/${courseId}`)
       .then((response) => setCourse(response.data))
@@ -18,9 +22,9 @@ function LearningPage() {
   const completeLesson = async (lessonId) => {
     try {
       await api.post(`/lessons/${lessonId}/complete`);
-      alert('Lesson marked as complete');
+      setCompleted(ids => [...ids, lessonId]);
     } catch (error) {
-      console.error(error);
+      alert(error.response?.data?.message || 'Could not save progress. Please retry.');
     }
   };
 
@@ -56,7 +60,7 @@ function LearningPage() {
                 <strong>{lesson.title}</strong>
                 <p>{lesson.description}</p>
               </div>
-              <button className="button secondary" onClick={() => completeLesson(lesson.id)}>Complete</button>
+              <button className="button secondary" disabled={completed.includes(lesson.id)} onClick={() => completeLesson(lesson.id)}>{completed.includes(lesson.id) ? 'Completed' : 'Complete'}</button>
             </div>
           ))}
         </div>

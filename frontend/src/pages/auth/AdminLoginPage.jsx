@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 function AdminLoginPage() {
   const [form, setForm] = useState({
     email: 'admin@learnsphere.com',
-    password: 'Password123'
+    password: ''
   });
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);

@@ -1,6 +1,7 @@
+import { scopedStore, persistent } from './storage.js';
 import bcrypt from 'bcryptjs';
 
-const store = {
+const store = scopedStore({
   categories: [
     { id: 'design', name: 'Design' },
     { id: 'development', name: 'Development' },
@@ -20,7 +21,7 @@ const store = {
   carts: {},
   orders: [],
   notifications: []
-};
+});
 
 const createHash = (password) => bcrypt.hashSync(password, 10);
 
@@ -69,7 +70,7 @@ const seedUsers = () => [
     id: 'user-admin',
     name: 'Priya Nair',
     email: 'admin@learnsphere.com',
-    password: createHash('Password123'),
+    password: createHash(persistent ? process.env.INITIAL_ADMIN_PASSWORD.trim() : 'Password123'),
     role: 'admin',
     avatar: 'PN',
     avatarImage: '',
@@ -351,6 +352,7 @@ export const sanitizeUser = (user) => ({
   },
   isActive: user.isActive !== false,
   createdAt: user.createdAt,
+  completedLessons: user.completedLessons || [],
   enrollments: user.enrollments || []
 });
 
@@ -392,18 +394,21 @@ export const getDashboardData = (user) => {
   const enrolledCourseIds = user.enrollments || [];
   const enrolledCourses = store.courses.filter((course) => enrolledCourseIds.includes(course.id));
 
-  const courseProgress = enrolledCourses.map((course) => ({
-    courseId: course.id,
-    title: course.title,
-    progress: 36 + Math.round(Math.random() * 40),
-    lessonsCompleted: 2 + Math.round(Math.random() * 5)
-  }));
+  const completed = new Set(user.completedLessons);
+  const courseProgress = enrolledCourses.map(course => {
+    const lessons = (course.modules || []).flatMap(m => m.lessons || []);
+    const lessonsCompleted = lessons.filter(l => completed.has(l.id)).length;
+    return {
+      courseId: course.id, title: course.title, lessonsCompleted,
+      progress: lessons.length ? Math.round(100 * lessonsCompleted / lessons.length) : 0
+    };
+  });
 
   return {
     overview: {
       enrolledCourses: enrolledCourses.length,
-      completedLessons: 18,
-      certificates: 2,
+      completedLessons: courseProgress.reduce((sum, c) => sum + c.lessonsCompleted, 0),
+      certificates: courseProgress.filter(c => c.progress === 100).length,
       notifications: store.notifications.filter((n) => n.userId === user.id).length
     },
     courses: enrolledCourses,
@@ -481,6 +486,8 @@ export const enrollStudent = (userId, courseId) => {
     throw new Error('User not found');
   }
 
+  if (!getCourseById(courseId)) throw new Error('Course not found');
+  if (user.enrollments?.includes(courseId)) return { enrolled: true, courseId };
   if (!user.enrollments) {
     user.enrollments = [];
   }

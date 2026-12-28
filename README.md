@@ -83,7 +83,15 @@ Frontend variable:
 | --- | --- | --- |
 | `VITE_API_URL` | `/api` | API base URL |
 
-When `MONGODB_URI` is missing or a MongoDB connection fails, the application starts in demo in-memory mode. Demo data and changes are reset when the backend restarts.
+Without a Blob token, local development uses temporary demo data. The MongoDB connection alone does not persist the LMS store.
+
+### Vercel storage
+
+Connect a private Vercel Blob store to production and set JWT_SECRET and INITIAL_ADMIN_PASSWORD as secrets. The first API request initializes state/learnsphere-v1.json with bcrypt password hashes. The initial admin password is used only when creating the store. Change the password from the profile after signing in. The demo admin password below applies only to local development.
+
+Accounts, courses, enrollments, completed lessons and commerce records share a private JSON snapshot. Writes use conditional updates. If a concurrent write returns HTTP 409, refresh and retry. This design suits low traffic. Move to a transactional database before scaling to frequent concurrent writes.
+
+Images are separate blobs served through /uploads/avatars and /uploads/products. Anyone with an image URL can view it. Never expose the store token to the frontend. Keep preview environments separate from production.
 
 ## Running the Application
 

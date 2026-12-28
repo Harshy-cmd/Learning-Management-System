@@ -30,17 +30,17 @@ router.get('/:id', (req, res) => {
   res.json(product);
 });
 
-router.post('/upload-image', authenticate, authorize('admin'), (req, res) => {
+router.post('/upload-image', authenticate, authorize('admin'), async (req, res) => {
   const { imageData } = req.body || {};
   try {
-    const imageUrl = saveBase64Image(imageData, 'products', 'product');
+    const imageUrl = await saveBase64Image(imageData, 'products', 'product');
     res.status(201).json({ imageUrl });
   } catch (error) {
     res.status(400).json({ message: error.message || 'Image upload failed' });
   }
 });
 
-router.post('/', authenticate, authorize('admin'), (req, res) => {
+router.post('/', authenticate, authorize('admin'), async (req, res) => {
   const validation = validateProductInput(req.body || {}, false);
   if (!validation.valid) {
     return res.status(400).json({ message: validation.message, errors: validation.errors });
@@ -49,7 +49,7 @@ router.post('/', authenticate, authorize('admin'), (req, res) => {
   try {
     const payload = { ...req.body };
     if (payload.imageData) {
-      payload.image = saveBase64Image(payload.imageData, 'products', 'product');
+      payload.image = await saveBase64Image(payload.imageData, 'products', 'product');
     }
     const product = createProduct(payload);
     res.status(201).json(product);
@@ -58,7 +58,7 @@ router.post('/', authenticate, authorize('admin'), (req, res) => {
   }
 });
 
-router.put('/:id', authenticate, authorize('admin'), (req, res) => {
+router.put('/:id', authenticate, authorize('admin'), async (req, res) => {
   const validation = validateProductInput(req.body || {}, true);
   if (!validation.valid) {
     return res.status(400).json({ message: validation.message, errors: validation.errors });
@@ -67,7 +67,7 @@ router.put('/:id', authenticate, authorize('admin'), (req, res) => {
   try {
     const payload = { ...req.body };
     if (payload.imageData) {
-      payload.image = saveBase64Image(payload.imageData, 'products', 'product');
+      payload.image = await saveBase64Image(payload.imageData, 'products', 'product');
     }
     const product = updateProduct(req.params.id, payload);
     res.json(product);
